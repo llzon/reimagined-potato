@@ -1,202 +1,450 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🧠 记忆顺序 · 多难度</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            min-height: 100vh; display: flex; justify-content: center;
-            align-items: flex-start; padding: 20px;
-        }
-        .game-wrapper {
-            display: flex; gap: 30px; max-width: 960px; width: 100%;
-            flex-wrap: wrap; justify-content: center;
-        }
-        .game-container {
-            background: rgba(255,255,255,0.08);
-            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-            border-radius: 32px; padding: 32px 28px; max-width: 600px; width: 100%;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-            border: 1px solid rgba(255,255,255,0.1); text-align: center;
-            flex: 1 1 340px;
-        }
-        h1 { color: #f0e9ff; font-size: 26px; margin-bottom: 4px; letter-spacing: 1px; }
-        .subtitle { color: #b8a9d4; font-size: 13px; margin-bottom: 16px; }
-        .combo-text {
-            color: #ffd866;
-            font-size:14px;
-            margin-bottom:8px;
-            min-height:18px;
-        }
-
-        .difficulty-bar {
-            display: flex; gap: 8px; justify-content: center; margin-bottom: 16px;
-        }
-        .diff-btn {
-            padding: 8px 20px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.12);
-            background: rgba(255,255,255,0.05); color: #b8a9d4; font-size: 13px;
-            font-weight: 600; cursor: pointer; transition: all 0.2s;
-        }
-        .diff-btn:hover { background: rgba(168,130,255,0.15); border-color: #a882ff; }
-        .diff-btn.active {
-            background: linear-gradient(135deg, #7c5cbf, #a882ff); border: none; color: #fff;
-            box-shadow: 0 4px 20px rgba(168,130,255,0.3);
-        }
-        .diff-info { color: #8a7db0; font-size: 12px; margin-bottom: 4px; }
-
-        .timer-display {
-            font-size: 18px; color: #f0e9ff; margin-bottom: 8px; letter-spacing: 1px;
-        }
-        .timer-display span { font-weight: 700; font-size: 22px; color: #ffd764; }
-        #emojiDisplay { font-size: 44px; line-height: 1; margin: 4px 0 10px 0; min-height: 52px; }
-        .grid-wrapper {
-            display: flex; justify-content: center; margin-bottom: 16px;
-        }
-        .grid {
-            display: grid; gap: 8px; width: 100%; max-width: 340px;
-        }
-        .grid-3 { grid-template-columns: repeat(3, 1fr); }
-        .grid-4 { grid-template-columns: repeat(4, 1fr); max-width: 360px; }
-        .grid-5 { grid-template-columns: repeat(5, 1fr); max-width: 380px; }
-        .card {
-            aspect-ratio: 1 / 1; border-radius: 12px;
-            background: rgba(255,255,255,0.06);
-            border: 2px solid rgba(255,255,255,0.08);
-            display: flex; justify-content: center; align-items: center;
-            font-size: 30px; cursor: pointer; transition: all 0.2s ease;
-            user-select: none; color: transparent;
-        }
-        @keyframes breathe {
-            0% { box-shadow: 0 0 10px #a882ff; }
-            50% { box-shadow: 0 0 28px #a882ff; }
-            100% { box-shadow: 0 0 10px #a882ff; }
-        }
-        .card.show {
-            background: rgba(168, 130, 255, 0.3); border-color: #a882ff;
-            color: #fff; transform: scale(1.04);
-            animation: breathe 1.2s infinite ease-in-out;
-        }
-        .card.selected {
-            background: rgba(255, 215, 100, 0.25); border-color: #ffd764;
-            color: #fff; transform: scale(0.96);
-        }
-        @keyframes bounce {
-            0%,100% { transform: scale(1); }
-            50% { transform: scale(1.15); }
-        }
-        @keyframes shake {
-            0%,100% { transform: translateX(0); }
-            25% { transform: translateX(-6px); }
-            50% { transform: translateX(6px); }
-            75% { transform: translateX(-4px); }
-        }
-        .card.correct {
-            background: rgba(80, 220, 140, 0.35); border-color: #50dc8c; color: #fff;
-            animation: bounce 0.4s;
-        }
-        .card.wrong {
-            background: rgba(255, 80, 80, 0.35); border-color: #ff5050; color: #fff;
-            animation: shake 0.3s;
-        }
-        .card:not(.show):not(.selected):not(.correct):not(.wrong):hover {
-            background: rgba(255,255,255,0.12);
-        }
-        .controls {
-            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px;
-        }
-        .btn {
-            background: rgba(168, 130, 255, 0.2);
-            border: 1px solid rgba(168, 130, 255, 0.3); color: #d4c4ff;
-            padding: 10px 24px; border-radius: 30px; font-size: 14px; font-weight: 600;
-            cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; flex: 1 1 auto; min-width: 80px;
-        }
-        .btn:hover:not(:disabled) {
-            background: rgba(168, 130, 255, 0.35); border-color: #a882ff; transform: translateY(-2px);
-        }
-        .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
-        .btn-primary { background: linear-gradient(135deg, #7c5cbf, #a882ff); border: none; color: #fff; }
-        .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #8e6ed0, #b892ff); }
-        .btn-success { background: linear-gradient(135deg, #2d9b6e, #50dc8c); border: none; color: #fff; }
-        .btn-success:hover:not(:disabled) { background: linear-gradient(135deg, #3aad7e, #60ec9c); }
-
-        .status { margin-top: 14px; color: #c8bae6; font-size: 14px; min-height: 22px; }
-        .score-area {
-            display: flex; justify-content: center; gap: 20px; margin-top: 10px;
-            color: #b8a9d4; font-size: 13px;
-        }
-        .score-area span { color: #f0e9ff; font-weight: 700; }
-        .result-overlay {
-            display: none; margin-top: 14px; padding: 14px;
-            border-radius: 16px; background: rgba(0,0,0,0.3);
-        }
-        .result-overlay.show { display: block; }
-        .result-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
-        .result-detail { font-size: 13px; color: #b8a9d4; line-height: 1.6; }
-        .color-result {
-            display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px;
-        }
-        .color-result .item-tag {
-            background: rgba(255,255,255,0.08); padding: 3px 10px;
-            border-radius: 10px; font-size: 12px;
-        }
-        .color-result .item-tag.correct-tag {
-            background: rgba(80, 220, 140, 0.25); border: 1px solid rgba(80, 220, 140, 0.4);
-        }
-        .color-result .item-tag.wrong-tag {
-            background: rgba(255, 80, 80, 0.25); border: 1px solid rgba(255, 80, 80, 0.4);
-        }
-
-        .leaderboard {
-            background: rgba(255,255,255,0.08);
-            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-            border-radius: 32px; padding: 24px 20px; min-width: 220px; max-width: 280px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-            border: 1px solid rgba(255,255,255,0.1); flex: 0 0 240px; height: fit-content;
-        }
-        .leaderboard h2 { color: #f0e9ff; font-size: 18px; margin-bottom: 10px; text-align: center; }
-        .lb-tabs {
-            display: flex; gap: 4px; justify-content: center; margin-bottom: 12px;
-        }
-        .lb-tab {
-            padding: 4px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(255,255,255,0.03); color: #8a7db0; font-size: 12px;
-            font-weight: 600; cursor: pointer; transition: all 0.2s;
-        }
-        .lb-tab.active { background: rgba(168,130,255,0.2); border-color: #a882ff; color: #d4c4ff; }
-        .lb-tab:hover { background: rgba(168,130,255,0.12); }
-        .lb-list { list-style: none; min-height: 60px; }
-        .lb-item {
-            display: flex; align-items: center; gap: 6px; padding: 6px 10px;
-            border-radius: 10px; margin-bottom: 4px; background: rgba(255,255,255,0.04);
-        }
-        .lb-item:hover { background: rgba(255,255,255,0.1); }
-        .lb-rank { font-weight: 700; color: #a882ff; min-width: 20px; font-size: 14px; }
-        .lb-rank.gold { color: #ffd700; }
-        .lb-rank.silver { color: #c0c0c0; }
-        .lb-rank.bronze { color: #cd7f32; }
-        .lb-time { font-weight: 700; color: #ffd764; font-size: 15px; }
-        .lb-detail { color: #b8a9d4; font-size: 11px; margin-left: auto; }
-        .lb-empty { color: #6e6594; text-align: center; padding: 20px 0; font-size: 13px; }
-        .lb-clear-btn {
-            background: rgba(255,80,80,0.15); border: 1px solid rgba(255,80,80,0.25);
-            color: #ff8888; padding: 5px 12px; border-radius: 20px; font-size: 11px;
-            cursor: pointer; width: 100%; margin-top: 8px;
-        }
-        .lb-clear-btn:hover { background: rgba(255,80,80,0.3); }
-        @media (max-width: 600px) {
-            .game-container { padding: 20px 14px; }
-            .card { font-size: 22px; }
-            .grid-3 { max-width: 240px; }
-            .grid-4 { max-width: 260px; }
-            .grid-5 { max-width: 280px; }
-            .btn { padding: 8px 14px; font-size: 12px; min-width: 60px; }
-            .leaderboard { width: 100%; max-width: 100%; flex: 1 1 100%; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 记忆顺序 · 多难度</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+        background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 20px;
+    }
+    .game-wrapper {
+        display: flex;
+        gap: 30px;
+        max-width: 960px;
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .game-container {
+        background: rgba(255,255,255,0.08);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-radius: 32px;
+        padding: 32px 28px;
+        max-width: 600px;
+        width: 100%;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        border: 1px solid rgba(255,255,255,0.1);
+        text-align: center;
+        flex: 1 1 340px;
+    }
+    h1 {
+        color: #f0e9ff;
+        font-size: 26px;
+        margin-bottom: 4px;
+        letter-spacing: 1px;
+    }
+    .subtitle {
+        color: #b8a9d4;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+    .combo-text {
+        color: #ffd866;
+        font-size: 14px;
+        margin-bottom: 8px;
+        min-height: 18px;
+    }
+    .time-set-wrap {
+        margin-bottom: 16px;
+        background: rgba(255,255,255,0.05);
+        padding: 10px 14px;
+        border-radius: 16px;
+    }
+    .time-label {
+        color: #d4c4ff;
+        font-size: 13px;
+        margin-bottom: 6px;
+        display: block;
+    }
+    .range-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    #timeSlider {
+        flex: 1;
+    }
+    .time-val-box {
+        min-width: 46px;
+        color: #ffd764;
+        font-weight: bold;
+    }
+    .time-btn-group {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 8px;
+    }
+    .time-mini-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid rgba(168,130,255,0.3);
+        background: rgba(168,130,255,0.15);
+        color: #fff;
+        cursor: pointer;
+    }
+    .time-mini-btn:hover {
+        background: rgba(168,130,255,0.3);
+    }
+    .difficulty-bar {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 16px;
+    }
+    .diff-btn {
+        padding: 8px 20px;
+        border-radius: 24px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.05);
+        color: #b8a9d4;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .diff-btn:hover {
+        background: rgba(168,130,255,0.15);
+        border-color: #a882ff;
+    }
+    .diff-btn.active {
+        background: linear-gradient(135deg, #7c5cbf, #a882ff);
+        border: none;
+        color: #fff;
+        box-shadow: 0 4px 20px rgba(168,130,255,0.3);
+    }
+    .diff-info {
+        color: #8a7db0;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+    .timer-display {
+        font-size: 18px;
+        color: #f0e9ff;
+        margin-bottom: 8px;
+        letter-spacing: 1px;
+    }
+    .timer-display span {
+        font-weight: 700;
+        font-size: 22px;
+        color: #ffd764;
+    }
+    #emojiDisplay {
+        font-size: 44px;
+        line-height: 1;
+        margin: 4px 0 10px 0;
+        min-height: 52px;
+    }
+    .grid-wrapper {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 16px;
+    }
+    .grid {
+        display: grid;
+        gap: 8px;
+        width: 100%;
+        max-width: 340px;
+    }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); max-width: 360px; }
+    .grid-5 { grid-template-columns: repeat(5, 1fr); max-width: 380px; }
+    .card {
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.06);
+        border: 2px solid rgba(255,255,255,0.08);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 30px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+        color: transparent;
+    }
+    @keyframes breathe {
+        0% { box-shadow: 0 0 10px #a882ff; }
+        50% { box-shadow: 0 0 28px #a882ff; }
+        100% { box-shadow: 0 0 10px #a882ff; }
+    }
+    .card.show {
+        background: rgba(168, 130, 255, 0.3);
+        border-color: #a882ff;
+        color: #fff;
+        transform: scale(1.04);
+        animation: breathe 1.2s infinite ease-in-out;
+    }
+    .card.selected {
+        background: rgba(255, 215, 100, 0.25);
+        border-color: #ffd764;
+        color: #fff;
+        transform: scale(0.96);
+    }
+    @keyframes bounce {
+        0%,100% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+    }
+    @keyframes shake {
+        0%,100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        50% { transform: translateX(6px); }
+        75% { transform: translateX(-4px); }
+    }
+    .card.correct {
+        background: rgba(80, 220, 140, 0.35);
+        border-color: #50dc8c;
+        color: #fff;
+        animation: bounce 0.4s;
+    }
+    .card.wrong {
+        background: rgba(255, 80, 80, 0.35);
+        border-color: #ff5050;
+        color: #fff;
+        animation: shake 0.3s;
+    }
+    .card:not(.show):not(.selected):not(.correct):not(.wrong):hover {
+        background: rgba(255,255,255,0.12);
+    }
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 4px;
+    }
+    .btn {
+        background: rgba(168, 130, 255, 0.2);
+        border: 1px solid rgba(168, 130, 255, 0.3);
+        color: #d4c4ff;
+        padding: 10px 24px;
+        border-radius: 30px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        letter-spacing: 0.5px;
+        flex: 1 1 auto;
+        min-width: 80px;
+    }
+    .btn:hover:not(:disabled) {
+        background: rgba(168, 130, 255, 0.35);
+        border-color: #a882ff;
+        transform: translateY(-2px);
+    }
+    .btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #7c5cbf, #a882ff);
+        border: none;
+        color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #8e6ed0, #b892ff);
+    }
+    .btn-success {
+        background: linear-gradient(135deg, #2d9b6e, #50dc8c);
+        border: none;
+        color: #fff;
+    }
+    .btn-success:hover:not(:disabled) {
+        background: linear-gradient(135deg, #3aad7e, #60ec9c);
+    }
+    .btn-mute {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 30px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-mute:hover {
+        background: rgba(255,255,255,0.15);
+    }
+    .status {
+        margin-top: 14px;
+        color: #c8bae6;
+        font-size: 14px;
+        min-height: 22px;
+    }
+    .score-area {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin-top: 10px;
+        color: #b8a9d4;
+        font-size: 13px;
+    }
+    .score-area span {
+        color: #f0e9ff;
+        font-weight: 700;
+    }
+    .result-overlay {
+        display: none;
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: 16px;
+        background: rgba(0,0,0,0.3);
+    }
+    .result-overlay.show {
+        display: block;
+    }
+    .result-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .result-detail {
+        font-size: 13px;
+        color: #b8a9d4;
+        line-height: 1.6;
+    }
+    .color-result {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        margin-top: 6px;
+    }
+    .color-result .item-tag {
+        background: rgba(255,255,255,0.08);
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+    }
+    .color-result .item-tag.correct-tag {
+        background: rgba(80, 220, 140, 0.25);
+        border: 1px solid rgba(80, 220, 140, 0.4);
+    }
+    .color-result .item-tag.wrong-tag {
+        background: rgba(255, 80, 80, 0.25);
+        border: 1px solid rgba(255, 80, 80, 0.4);
+    }
+    .leaderboard {
+        background: rgba(255,255,255,0.08);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-radius: 32px;
+        padding: 24px 20px;
+        min-width: 220px;
+        max-width: 280px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        border: 1px solid rgba(255,255,255,0.1);
+        flex: 0 0 240px;
+        height: fit-content;
+    }
+    .leaderboard h2 {
+        color: #f0e9ff;
+        font-size: 18px;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+    .lb-tabs {
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+    .lb-tab {
+        padding: 4px 14px;
+        border-radius: 16px;
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.03);
+        color: #8a7db0;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .lb-tab.active {
+        background: rgba(168,130,255,0.2);
+        border-color: #a882ff;
+        color: #d4c4ff;
+    }
+    .lb-tab:hover {
+        background: rgba(168,130,255,0.12);
+    }
+    .lb-list {
+        list-style: none;
+        min-height: 60px;
+    }
+    .lb-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        margin-bottom: 4px;
+        background: rgba(255,255,255,0.04);
+    }
+    .lb-item:hover {
+        background: rgba(255,255,255,0.1);
+    }
+    .lb-rank {
+        font-weight: 700;
+        color: #a882ff;
+        min-width: 20px;
+        font-size: 14px;
+    }
+    .lb-rank.gold { color: #ffd700; }
+    .lb-rank.silver { color: #c0c0c0; }
+    .lb-rank.bronze { color: #cd7f32; }
+    .lb-time {
+        font-weight: 700;
+        color: #ffd764;
+        font-size: 15px;
+    }
+    .lb-detail {
+        color: #b8a9d4;
+        font-size: 11px;
+        margin-left: auto;
+    }
+    .lb-empty {
+        color: #6e6594;
+        text-align: center;
+        padding: 20px 0;
+        font-size: 13px;
+    }
+    .lb-clear-btn {
+        background: rgba(255,80,80,0.15);
+        border: 1px solid rgba(255,80,80,0.25);
+        color: #ff8888;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 8px;
+    }
+    .lb-clear-btn:hover {
+        background: rgba(255,80,80,0.3);
+    }
+    @media (max-width: 600px) {
+        .game-container { padding: 20px 14px; }
+        .card { font-size: 22px; }
+        .grid-3 { max-width: 240px; }
+        .grid-4 { max-width: 260px; }
+        .grid-5 { max-width: 280px; }
+        .btn { padding: 8px 14px; font-size: 12px; min-width: 60px; }
+        .leaderboard { width: 100%; max-width: 100%; flex: 1 1 100%; }
+    }
+</style>
 </head>
 <body>
 <div class="game-wrapper">
@@ -204,6 +452,19 @@
         <h1>🧠 记忆顺序</h1>
         <div class="subtitle">记住图片出现的顺序</div>
         <div class="combo-text" id="comboText"></div>
+
+        <div class="time-set-wrap">
+            <label class="time-label">⏱ 图片展示时长（1.0 ~ 5.0秒）</label>
+            <div class="range-row">
+                <input type="range" id="timeSlider" min="1.0" max="5.0" step="0.1" value="3.0">
+                <span class="time-val-box" id="timeValue">3.0s</span>
+            </div>
+            <div class="time-btn-group">
+                <button class="time-mini-btn" id="timeMinus">-0.1</button>
+                <button class="time-mini-btn" id="timePlus">+0.1</button>
+                <button class="time-mini-btn" id="timeReset">重置3.0s</button>
+            </div>
+        </div>
 
         <div class="difficulty-bar">
             <button class="diff-btn active" data-diff="easy">🟢 低等</button>
@@ -223,6 +484,7 @@
             <button class="btn btn-primary" id="btnStart">▶ 开始演示</button>
             <button class="btn btn-success" id="btnSubmit" disabled>✅ 提交答案</button>
             <button class="btn" id="btnReset">🔄 重置</button>
+            <button class="btn-mute" id="btnMute">🔊 有声</button>
         </div>
 
         <div class="status" id="statusEl">选择难度，点击「开始演示」</div>
@@ -276,7 +538,9 @@
         roundCorrect: 0,
         roundWrong: 0,
         combo: 0,
-        checkList: [] // 新增：存储每一位配对数据，棋盘和结果列表共用
+        checkList: [],
+        showDuration: 3.0,
+        isMute: localStorage.getItem('memory_mute') === '1'
     };
 
     const gridEl = document.getElementById('grid');
@@ -286,6 +550,7 @@
     const btnStart = document.getElementById('btnStart');
     const btnSubmit = document.getElementById('btnSubmit');
     const btnReset = document.getElementById('btnReset');
+    const btnMute = document.getElementById('btnMute');
     const statusEl = document.getElementById('statusEl');
     const timerDisplay = document.getElementById('timerDisplay');
     const emojiDisplay = document.getElementById('emojiDisplay');
@@ -298,24 +563,80 @@
     const lbList = document.getElementById('lbList');
     const lbClearBtn = document.getElementById('lbClearBtn');
     const comboText = document.getElementById('comboText');
+    const timeSlider = document.getElementById('timeSlider');
+    const timeValue = document.getElementById('timeValue');
+    const timeMinus = document.getElementById('timeMinus');
+    const timePlus = document.getElementById('timePlus');
+    const timeReset = document.getElementById('timeReset');
 
-    const AudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let AudioCtx = null;
+    let masterGain = null;
+
+    function initAudio() {
+        if (!AudioCtx) {
+            AudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = AudioCtx.createGain();
+            masterGain.gain.value = state.isMute ? 0 : 0.8;
+            masterGain.connect(AudioCtx.destination);
+        }
+        if (AudioCtx.state === 'suspended') AudioCtx.resume();
+    }
+
     function playTone(freq, dur, type='sine'){
+        initAudio();
         const osc = AudioCtx.createOscillator();
         const gain = AudioCtx.createGain();
-        osc.connect(gain); gain.connect(AudioCtx.destination);
-        osc.type = type; osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.type = type;
+        osc.frequency.value = freq;
         gain.gain.setValueAtTime(0.08, AudioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, AudioCtx.currentTime + dur);
         osc.start(AudioCtx.currentTime);
         osc.stop(AudioCtx.currentTime + dur);
     }
+
     const SOUND = {
-        show: ()=>playTone(520, 0.15),
-        click: ()=>playTone(660, 0.2),
-        wrong: ()=>playTone(240, 0.25, 'triangle'),
-        win: ()=>playTone(880, 0.4)
+        show: () => playTone(520, 0.15),
+        click: () => playTone(660, 0.2),
+        wrong: () => playTone(240, 0.25, 'triangle'),
+        win: () => playTone(880, 0.4)
     };
+
+    function toggleMute(){
+        state.isMute = !state.isMute;
+        localStorage.setItem('memory_mute', state.isMute ? '1' : '0');
+        btnMute.textContent = state.isMute ? '🔇 静音' : '🔊 有声';
+        initAudio();
+        masterGain.gain.value = state.isMute ? 0 : 0.8;
+    }
+
+    btnMute.textContent = state.isMute ? '🔇 静音' : '🔊 有声';
+    btnMute.addEventListener('click', toggleMute);
+
+    function updateShowDuration() {
+        const val = parseFloat(timeSlider.value);
+        state.showDuration = val;
+        timeValue.textContent = val.toFixed(1) + 's';
+    }
+
+    timeSlider.addEventListener('input', updateShowDuration);
+    timeMinus.addEventListener('click', () => {
+        let v = parseFloat(timeSlider.value) - 0.1;
+        if(v < 1.0) v = 1.0;
+        timeSlider.value = v.toFixed(1);
+        updateShowDuration();
+    });
+    timePlus.addEventListener('click', () => {
+        let v = parseFloat(timeSlider.value) + 0.1;
+        if(v > 5.0) v = 5.0;
+        timeSlider.value = v.toFixed(1);
+        updateShowDuration();
+    });
+    timeReset.addEventListener('click', () => {
+        timeSlider.value = 3.0;
+        updateShowDuration();
+    });
 
     function getRecords(diff) {
         try {
@@ -324,9 +645,11 @@
             return data.slice(0, 20);
         } catch(e) { return []; }
     }
+
     function saveRecords(diff, records) {
         localStorage.setItem('memory_order_records_' + diff, JSON.stringify(records.slice(0, 20)));
     }
+
     function addRecord(diff, time, correct) {
         const records = getRecords(diff);
         const config = DIFFICULTIES[diff];
@@ -336,6 +659,7 @@
         saveRecords(diff, records);
         renderLeaderboard();
     }
+
     function renderLeaderboard() {
         const diff = document.querySelector('.lb-tab.active').dataset.lb;
         const records = getRecords(diff);
@@ -425,10 +749,11 @@
         btnStart.disabled = false;
         btnStart.textContent = '▶ 开始演示';
         btnSubmit.disabled = true;
-        statusEl.textContent = '点击「开始演示」记住 ' + count + ' 张图片出现的顺序';
+        statusEl.textContent = '拖动滑块调整图片展示时长，点击「开始演示」记住 ' + count + ' 张图片出现的顺序';
     }
 
     function startShow() {
+        initAudio();
         if (state.phase !== 'idle') return;
         state.phase = 'showing';
         state.showIndex = 0;
@@ -468,7 +793,7 @@
             card.className = 'card';
             card.textContent = '';
             if (state.phase === 'showing') showNext();
-        }, 3000);
+        }, state.showDuration * 1000);
     }
 
     function finishShow() {
@@ -480,6 +805,7 @@
     }
 
     function onCardClick(index) {
+        initAudio();
         if (state.phase !== 'recall') return;
         if (state.selectedSet.has(index)) return;
 
@@ -505,6 +831,7 @@
     }
 
     function submitAnswer() {
+        initAudio();
         if (state.phase !== 'recall' || state.playerOrder.length !== getConfig().itemCount) return;
         stopTimer();
         const finalTime = state.currentTime;
@@ -517,21 +844,26 @@
         const correctOrder = state.orderIndices;
         const playerOrder = state.playerOrder;
         const count = getConfig().itemCount;
+
         state.checkList = [];
         let correctPositions = 0;
 
-        // 构建统一配对清单：棋盘、结果列表共用
+        // 关键修复：统一在这里判断对错，棋盘和下方标签都只读取 isOk
         for (let i = 0; i < count; i++) {
             const correctIdx = correctOrder[i];
             const playerIdx = playerOrder[i];
             const correctEmoji = state.items[correctIdx].emoji;
             const playerEmoji = state.items[playerIdx].emoji;
             const isOk = correctIdx === playerIdx;
-            if(isOk) correctPositions++;
+
+            if (isOk) correctPositions++;
+
             state.checkList.push({
-                idx: i+1,
-                correctIdx, correctEmoji,
-                playerIdx, playerEmoji,
+                idx: i + 1,
+                correctIdx,
+                correctEmoji,
+                playerIdx,
+                playerEmoji,
                 isOk
             });
         }
@@ -541,21 +873,26 @@
         scoreCorrect.textContent = state.roundCorrect;
         scoreWrong.textContent = state.roundWrong;
 
-        // 清空所有格子
+        // 清空棋盘
         document.querySelectorAll('.card').forEach(card => {
             card.className = 'card';
             card.textContent = '';
         });
 
-        // 按统一清单渲染棋盘，保证和下方文字完全对应
-        state.checkList.forEach(row=>{
+        // 统一渲染棋盘结果
+        state.checkList.forEach(row => {
             const correctCard = gridEl.querySelector(`.card[data-index="${row.correctIdx}"]`);
-            correctCard.className = 'card correct';
             correctCard.textContent = row.correctEmoji;
-            if(!row.isOk){
+
+            if (row.isOk) {
+                correctCard.classList.add('correct');
+            } else {
+                correctCard.classList.add('wrong');
+
                 const wrongCard = gridEl.querySelector(`.card[data-index="${row.playerIdx}"]`);
-                wrongCard.className = 'card wrong';
                 wrongCard.textContent = row.playerEmoji;
+                wrongCard.classList.add('wrong');
+
                 SOUND.wrong();
             }
         });
@@ -586,18 +923,20 @@
             state.combo = 0;
             comboText.textContent = '';
         }
+
         resultTitle.textContent = title;
         resultDetail.textContent = grade;
 
-        // 用同一清单渲染下方结果标签，彻底对齐棋盘
+        // 统一渲染下方结果标签，和棋盘使用同一套 isOk
         let html = '';
-        state.checkList.forEach(row=>{
-            html += `<span class="item-tag ${row.isOk ? 'correct-tag':'wrong-tag'}">
-                ${row.isOk ? '✅':'❌'} 第${row.idx}位: ${row.correctEmoji}
-                ${row.isOk ? '' : ` (你点了 ${row.playerEmoji})`}
+        state.checkList.forEach(row => {
+            html += `<span class="item-tag ${row.isOk ? 'correct-tag' : 'wrong-tag'}">
+                ${row.isOk ? '✅' : '❌'} 第${row.idx}位: ${row.correctEmoji}
+                ${row.isOk ? '' : `(你点了 ${row.playerEmoji})`}
             </span>`;
         });
         resultList.innerHTML = html;
+
         resultOverlay.classList.add('show');
         statusEl.textContent = title + ' 答对 ' + correctPositions + '/' + count + '，用时 ' + finalTime.toFixed(1) + 's';
     }
@@ -605,9 +944,13 @@
     function resetGame() {
         if (state.timer) { clearTimeout(state.timer); state.timer = null; }
         if (state.timerIntervalId) { clearInterval(state.timerIntervalId); state.timerIntervalId = null; }
-        btnStart.textContent = '▶ 开始演示';
+        btnStart.textContent = '▶ 再来一轮';
         resultOverlay.classList.remove('show');
-        if (state.startTime !== null) { state.startTime = null; state.currentTime = 0; timerDisplay.textContent = '0.0'; }
+        if (state.startTime !== null) {
+            state.startTime = null;
+            state.currentTime = 0;
+            timerDisplay.textContent = '0.0';
+        }
         generateRound();
     }
 
@@ -620,8 +963,12 @@
             timerDisplay.textContent = state.currentTime.toFixed(1);
         }, 100);
     }
+
     function stopTimer() {
-        if (state.timerIntervalId) { clearInterval(state.timerIntervalId); state.timerIntervalId = null; }
+        if (state.timerIntervalId) {
+            clearInterval(state.timerIntervalId);
+            state.timerIntervalId = null;
+        }
         if (state.startTime) {
             state.currentTime = (Date.now() - state.startTime) / 1000;
             timerDisplay.textContent = state.currentTime.toFixed(1);
@@ -671,6 +1018,7 @@
     diffInfo.textContent = config.gridSize + '×' + config.gridSize + ' · 需要记住 ' + config.itemCount + ' 个物品';
     generateRound();
     renderLeaderboard();
+    updateShowDuration();
 })();
 </script>
 </body>
